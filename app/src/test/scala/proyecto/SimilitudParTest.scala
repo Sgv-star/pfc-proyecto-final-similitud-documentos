@@ -33,6 +33,39 @@ class SimilitudParTest extends AnyFunSuite {
     assert(huellasPar(c1, 3) == huellas(c1, 3))
     assert(huellasPar(c2, 3) == huellas(c2, 3))
   }
+  test("huellasPar: un corpus vacío da un vector vacío") {
+    assert(huellasPar(Vector(), 2) == Vector())
+  }
+
+  test("huellasPar: un solo documento da su propia huella") {
+    val c: Corpus = Vector(("D0", Vector("a", "b", "c")))
+    assert(huellasPar(c, 2) == Vector(Set(Vector("a", "b"), Vector("b", "c"))))
+    assert(huellasPar(c, 2) == huellas(c, 2))
+  }
+
+  test("huellasPar: con cantidad impar de documentos coincide con huellas") {
+    val c = corpusAlAzar(5, 20, 5)
+    assert(huellasPar(c, 2) == huellas(c, 2))
+  }
+
+  test("huellasPar: los documentos cortos dan huella vacía y se conserva el orden") {
+    val c: Corpus = Vector(
+      ("A", Vector("x")),
+      ("B", Vector("x", "y", "z")),
+      ("C", Vector()))
+    val esperado: Vector[Huella] = Vector(
+      Set.empty,
+      Set(Vector("x", "y"), Vector("y", "z")),
+      Set.empty)
+    assert(huellasPar(c, 2) == esperado)
+  }
+
+  test("huellasPar: un corpus grande coincide con la versión secuencial") {
+    val c = corpusAlAzar(101, 50, 10)
+    val par = huellasPar(c, 3)
+    assert(par.length == c.length)
+    assert(par == huellas(c, 3))
+  }
 
   test("similitudesPar: da lo mismo que la secuencial, y conserva el orden") {
     val hs = huellas(c2, 3)
