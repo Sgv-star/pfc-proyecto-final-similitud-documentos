@@ -120,6 +120,34 @@ class SimilitudParTest extends AnyFunSuite {
     assert(fusionar(i1, i2) == Map(g -> Set(0, 2), h -> Set(1)))
     assert(fusionar(i1, Map()) == i1)
   }
+  val idxA: Indice = Map(f1 -> Set(0, 1), f2 -> Set(0))
+  val idxB: Indice = Map(f1 -> Set(2), f3 -> Set(2, 3))
+  val idxC: Indice = Map(f2 -> Set(4), f4 -> Set(5))
+
+  test("fusionar: el índice vacío es el elemento neutro") {
+    assert(fusionar(Map(), idxA) == idxA)
+    assert(fusionar(idxA, Map()) == idxA)
+  }
+
+  test("fusionar: con fragmentos distintos junta las entradas sin tocarlas") {
+    val i1: Indice = Map(f1 -> Set(0))
+    val i2: Indice = Map(f2 -> Set(1))
+    assert(fusionar(i1, i2) == Map(f1 -> Set(0), f2 -> Set(1)))
+  }
+
+  test("fusionar: si un fragmento está en los dos, une los conjuntos de documentos") {
+    val esperado: Indice = Map(f1 -> Set(0, 1, 2), f2 -> Set(0), f3 -> Set(2, 3))
+    assert(fusionar(idxA, idxB) == esperado)
+  }
+
+  test("fusionar: no importa el orden de los dos índices") {
+    assert(fusionar(idxA, idxB) == fusionar(idxB, idxA))
+  }
+
+  test("fusionar: es idempotente y asociativa") {
+    assert(fusionar(idxA, idxA) == idxA)
+    assert(fusionar(fusionar(idxA, idxB), idxC) == fusionar(idxA, fusionar(idxB, idxC)))
+  }
 
   test("indiceInvertidoPar: da lo mismo que la secuencial en los ejemplos") {
     assert(indiceInvertidoPar(huellas(c1, 3)) == indiceInvertido(huellas(c1, 3)))
