@@ -73,6 +73,44 @@ class SimilitudParTest extends AnyFunSuite {
     assert(similitudesPar(hs, ps, 1) == similitudes(hs, ps))
     assert(similitudesPar(hs, ps, 100) == similitudes(hs, ps))
   }
+  val f1: Fragmento = Vector("a", "b")
+  val f2: Fragmento = Vector("b", "c")
+  val f3: Fragmento = Vector("c", "d")
+  val f4: Fragmento = Vector("x", "y")
+  val hsMano: Vector[Huella] = Vector(Set(f1, f2), Set(f2, f3), Set(f4))
+
+  test("similitudesPar: sin parejas devuelve un vector vacío con cualquier corte") {
+    assert(List(1, 4, 100).forall(corte => similitudesPar(hsMano, Vector(), corte) == Vector()))
+  }
+
+  test("similitudesPar: coincide con similitudes para varios cortes") {
+    val c = corpusConCopias(10, 40, 6, 3, 0.7)
+    val hs = huellas(c, 2)
+    val ps = parejas(c.length)
+    val esperado = similitudes(hs, ps)
+    assert(List(1, 2, 3, 7, 100).forall(corte => similitudesPar(hs, ps, corte) == esperado))
+  }
+
+  test("similitudesPar: un corte cero o negativo no se cuelga y da el mismo resultado") {
+    val hs = huellas(corpusAlAzar(6, 30, 5), 2)
+    val ps = parejas(6)
+    val esperado = similitudes(hs, ps)
+    assert(List(0, -1, -50).forall(corte => similitudesPar(hs, ps, corte) == esperado))
+  }
+
+  test("similitudesPar: valores calculados a mano") {
+    // (0,1) comparten f2: 1 de 3 en la unión; las otras no comparten nada
+    val esperado = Vector((0, 1, 1.0 / 3), (0, 2, 0.0), (1, 2, 0.0))
+    assert(similitudesPar(hsMano, parejas(3), 1) == esperado)
+  }
+
+  test("similitudesPar: conserva el orden de ps aunque no esté ordenado") {
+    val ps: Vector[Pareja] = Vector((1, 2), (0, 1), (0, 2))
+    val resultado = similitudesPar(hsMano, ps, 1)
+    assert(resultado.map(m => (m._1, m._2)) == ps)
+    assert(resultado == Vector((1, 2, 0.0), (0, 1, 1.0 / 3), (0, 2, 0.0)))
+  }
+
 
   test("fusionar: une los conjuntos del fragmento que está en los dos") {
     val g: Fragmento = Vector("a", "b")
