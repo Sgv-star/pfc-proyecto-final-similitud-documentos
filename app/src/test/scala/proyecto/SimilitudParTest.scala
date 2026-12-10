@@ -154,6 +154,43 @@ class SimilitudParTest extends AnyFunSuite {
     assert(indiceInvertidoPar(huellas(c2, 3)) == indiceInvertido(huellas(c2, 3)))
   }
 
+  test("indiceInvertidoPar: cada fragmento apunta a los documentos que lo tienen") {
+    val hs: Vector[Huella] = Vector(Set(f1, f2), Set(f2, f3), Set(f4))
+    val esperado: Indice = Map(f1 -> Set(0), f2 -> Set(0, 1), f3 -> Set(1),
+      f4 -> Set(2))
+    assert(indiceInvertidoPar(hs) == esperado)
+  }
+
+  test("indiceInvertidoPar: desplaza las posiciones de la mitad derecha") {
+    // Dos huellas disjuntas: la mitad derecha va a parar al índice en 1, no en 0
+    val hs: Vector[Huella] = Vector(Set(f1), Set(f2))
+    assert(indiceInvertidoPar(hs) == Map(f1 -> Set(0), f2 -> Set(1)))
+  }
+
+  test("indiceInvertidoPar: un fragmento presente en las dos mitades une los conjuntos") {
+    val hs: Vector[Huella] = Vector(Set(f1), Set(f2), Set(f1, f2), Set(f1))
+    val esperado: Indice = Map(f1 -> Set(0, 2, 3), f2 -> Set(1, 2))
+    assert(indiceInvertidoPar(hs) == esperado)
+  }
+
+  test("indiceInvertidoPar: con cero, una o dos huellas coincide con la secuencial") {
+    val casos: Vector[Vector[Huella]] = Vector(
+      Vector(),
+      Vector(Set(f1, f2)),
+      Vector(Set(f1, f2), Set(f3)))
+    assert(casos.forall(hs => indiceInvertidoPar(hs) == indiceInvertido(hs)))
+  }
+
+  test("indiceInvertidoPar: con huellas vacías y corpus grandes coincide con la secuencial") {
+    val conVacias: Vector[Huella] = Vector(Set.empty, Set(f1), Set.empty, Set(f2))
+    assert(indiceInvertidoPar(conVacias) == indiceInvertido(conVacias))
+    val c = corpusConCopias(10, 40, 6, 3, 0.7)
+    val hs = huellas(c, 2)
+    assert(indiceInvertidoPar(hs) == indiceInvertido(hs))
+    val grande = huellas(corpusAlAzar(101, 50, 10), 3)
+    assert(indiceInvertidoPar(grande) == indiceInvertido(grande))
+  }
+
   test("detectar: las cuatro versiones coinciden") {
     val directo = detectarDirecto(c2, 3, 0.3, 5)
     assert(detectarConIndice(c2, 3, 0.3, 5) == directo)
