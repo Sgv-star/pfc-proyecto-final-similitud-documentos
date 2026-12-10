@@ -197,4 +197,40 @@ class SimilitudParTest extends AnyFunSuite {
     assert(detectarDirectoPar(c2, 3, 0.3, 5, 2) == directo)
     assert(detectarConIndicePar(c2, 3, 0.3, 5, 2) == directo)
   }
+
+  // Casos propios de detectarDirectoPar.
+
+  test("detectarDirectoPar propio: coincide con la secuencial en corpus vacio") {
+    val c: Corpus = Vector()
+    assert(detectarDirectoPar(c, 2, 0.1, 5, 1) == detectarDirecto(c, 2, 0.1, 5))
+  }
+
+  test("detectarDirectoPar propio: un solo documento no produce parejas") {
+    val c: Corpus = Vector(("a", Vector("x", "y", "z", "w")))
+    assert(detectarDirectoPar(c, 2, 0.0, 5, 1) == detectarDirecto(c, 2, 0.0, 5))
+  }
+
+  test("detectarDirectoPar propio: documentos identicos dan similitud 1") {
+    val c: Corpus = Vector(("a", Vector("m", "n", "o")), ("b", Vector("m", "n", "o")))
+    assert(detectarDirectoPar(c, 2, 0.5, 5, 1) == detectarDirecto(c, 2, 0.5, 5))
+  }
+
+  test("detectarDirectoPar propio: corte grande y corte pequeno dan el mismo resultado") {
+    val r1 = detectarDirectoPar(c2, 3, 0.1, 10, 1)
+    val r2 = detectarDirectoPar(c2, 3, 0.1, 10, 100)
+    assert(r1 == detectarDirecto(c2, 3, 0.1, 10))
+    assert(r2 == detectarDirecto(c2, 3, 0.1, 10))
+  }
+
+  test("detectarDirectoPar propio: respeta umbral y limite p") {
+    val c: Corpus = Vector(
+      ("a", Vector("p", "q", "r", "s")),
+      ("b", Vector("p", "q", "r", "t")),
+      ("c", Vector("p", "q", "u", "v")),
+      ("d", Vector("x", "y", "z", "w")))
+    val r = detectarDirectoPar(c, 2, 0.2, 2, 1)
+    assert(r == detectarDirecto(c, 2, 0.2, 2))
+    assert(r.length <= 2)
+    assert(r.forall(m => m._3 >= 0.2))
+  }
 }
