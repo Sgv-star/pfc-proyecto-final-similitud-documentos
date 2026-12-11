@@ -233,4 +233,53 @@ class SimilitudParTest extends AnyFunSuite {
     assert(r.length <= 2)
     assert(r.forall(m => m._3 >= 0.2))
   }
+  test("detectarConIndicePar propio: corpus vacio y un solo documento dan ranking vacio") {
+    val unico: Corpus = Vector(("a", Vector("x", "y", "z", "w")))
+    assert(detectarConIndicePar(Vector(), 2, 0.1, 5, 1) == Vector())
+    assert(detectarConIndicePar(unico, 2, 0.1, 5, 1) == Vector())
+    assert(detectarConIndicePar(unico, 2, 0.1, 5, 1) == detectarConIndice(unico, 2, 0.1, 5))
+  }
+
+  test("detectarConIndicePar propio: ejemplos 1 y 2 del enunciado con valores a mano") {
+    // Ejemplo 1: solo (0,1) es candidata, J = 2/6
+    assert(detectarConIndicePar(c1, 3, 0.2, 5, 1) == Vector((0, 1, 2.0 / 6)))
+    // Ejemplo 2: J(0,1) = 6/8 y J(2,3) = 4/8, en ese orden
+    assert(detectarConIndicePar(c2, 3, 0.3, 5, 2) == Vector((0, 1, 0.75), (2, 3, 0.5)))
+  }
+
+  test("detectarConIndicePar propio: documentos identicos dan similitud 1 y los disjuntos no aparecen") {
+    val c: Corpus = Vector(
+      ("a", Vector("m", "n", "o", "p")),
+      ("b", Vector("m", "n", "o", "p")),
+      ("c", Vector("x", "y", "z", "w")))
+    val r = detectarConIndicePar(c, 2, 0.5, 5, 1)
+    assert(r == Vector((0, 1, 1.0)))
+    assert(r == detectarConIndice(c, 2, 0.5, 5))
+  }
+
+  test("detectarConIndicePar propio: respeta el umbral y el tope p") {
+    // J(a,b) = 2/4 = 0.5; J(a,c) = J(b,c) = 1/5 = 0.2; d no comparte nada
+    val c: Corpus = Vector(
+      ("a", Vector("p", "q", "r", "s")),
+      ("b", Vector("p", "q", "r", "t")),
+      ("c", Vector("p", "q", "u", "v")),
+      ("d", Vector("x", "y", "z", "w")))
+    assert(detectarConIndicePar(c, 2, 0.2, 1, 1) == Vector((0, 1, 0.5)))
+    assert(detectarConIndicePar(c, 2, 0.6, 5, 1) == Vector())
+    assert(detectarConIndicePar(c, 2, 0.3, 5, 1) == detectarDirecto(c, 2, 0.3, 5))
+  }
+
+  test("detectarConIndicePar propio: la copia parcial queda de primera y todos los cortes coinciden") {
+    // El documento 8 copia el 80 % inicial del 0: J ronda 0,65 y el resto de
+    // parejas casi no comparte fragmentos con v = 200 y k = 3
+    val c = corpusConCopias(8, 60, 200, 1, 0.8)
+    val esperado = detectarConIndice(c, 3, 0.3, 5)
+    val r = detectarConIndicePar(c, 3, 0.3, 5, 4)
+    assert(r.nonEmpty)
+    assert((r.head._1, r.head._2) == (0, 8))
+    assert(r == esperado)
+    assert(esperado == detectarDirecto(c, 3, 0.3, 5))
+    assert(List(-1, 0, 1, 7, 1000).forall(corte => detectarConIndicePar(c, 3, 0.3, 5, corte) == esperado))
+  }
 }
+
