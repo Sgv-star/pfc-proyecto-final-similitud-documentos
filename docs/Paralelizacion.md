@@ -16,7 +16,7 @@ Detección de similitud entre documentos
 
 ## 1. Estrategia de paralelización
 
-Se paralizaron las seis funciones de `SimilitudPar.scala`, reutilizando los tipos de `Similitud.scala` y los primitivos `parallel` y `task` del paquete `common` (basado en Fork/Join), tal como exige el enunciado. Hay dos clases de paralelismo:
+Se paralelizaron las funciones de `SimilitudPar.scala` (excepto `fusionar`, que se dejó secuencial), reutilizando los tipos de `Similitud.scala` y el primitivo `parallel` del paquete `common` (basado en Fork/Join), tal como exige el enunciado. Hay dos clases de paralelismo:
 
 ### 1.1 Paralelismo de datos: `huellasPar`
 
@@ -27,9 +27,9 @@ val (izq, der) = parallel(huellas(c.take(mitad), k), huellas(c.drop(mitad), k))
 izq ++ der
 ```
 
-### 1.2 Paralelismo de tareas (divide y vencer): `similitudesPar`
+### 1.2 Paralelismo de tareas (divide y vencerás): `similitudesPar`
 
-El grueso del trabajo es comparar parejas (crece con el cuadrado del número de documentos). Se aplica divide y vencer sobre el vector de parejas: si quedan `corte` o menos parejas, se resuelve secuencialmente con `similitudes`; si no, se parte en dos mitades que se calculan con `parallel` y se concatenan. El orden de las mediciones se conserva porque la concatenación respeta el orden de `ps`.
+El grueso del trabajo es comparar parejas (crece con el cuadrado del número de documentos). Se aplica divide y vencerás sobre el vector de parejas: si quedan `corte` o menos parejas, se resuelve secuencialmente con `similitudes`; si no, se parte en dos mitades que se calculan con `parallel` y se concatenan. El orden de las mediciones se conserva porque la concatenación respeta el orden de `ps`.
 
 ### 1.3 `fusionar` y `indiceInvertidoPar`
 
@@ -44,7 +44,7 @@ Cada versión paralela da exactamente lo mismo que su versión secuencial (se co
 
 ### 1.5 Qué no se paralelizó y por qué
 
-- `ranking`: el resultado es corto (truncado a `p`) y ordenado; el coste de paralelizarlo supera el beneficio.
+- `ranking`: el resultado es corto (truncado a `p`) y ordenado; su costo no se midió por separado, así que no se afirma que paralelizarlo no convenga sin más datos.
 - `parejasCandidatas`: tras el índice quedan muy pocas parejas (≈9 %); no vale la pena paralelizar.
 - `parejas`: su construcción es barata comparada con el cálculo de Jaccard de cada pareja.
 - Cuando el corpus es muy pequeño, el overhead de crear tareas es mayor que el trabajo repartido; ahí la versión secuencial es más rápida.
@@ -104,13 +104,15 @@ Cada punto se midió **5 veces** tras una ronda de calentamiento de la JVM (la p
 
 ## 6. Descomposición por etapa (n = 400)
 
-Para ver de dónde sale el tiempo, se midió cada etapa por separado:
+Para ver de dónde sale el tiempo, se midió cada etapa por separado. Nota: las etapas se midieron en corridas independientes, por lo que la suma de sus tiempos no tiene por qué coincidir exactamente con el total de la solución integrada (hay etapas no listadas, como ranking y generación de candidatas, y el overhead de orquestación no se reparte de forma uniforme). El desglose por componente solo está disponible para n = 400.
 
 | Etapa | Secuencial (ms) | Paralela (ms) | Aceleración |
 |---|---|---|---|
 | Huellas | 180.5 | 89.8 | 50.3 % |
 | Índice invertido | 885.0 | 787.3 | 11.0 % |
 | Similitudes (todas las parejas) | 4254.7 | 411.0 | 90.3 % |
+
+En la solución directa secuencial, huellas + similitudes suman 4435,2 ms, por debajo del total de 5859,9 ms (la diferencia corresponde a ranking y overhead no medidos por etapa). En paralelo, 89,8 + 411,0 = 500,8 ms supera ligeramente el total integrado de 468,8 ms, lo que confirma que las mediciones por etapa no se hicieron en la misma corrida que el total; el total integrado es el valor de referencia.
 
 En la solución con índice secuencial, el tiempo se reparte aproximadamente entre: índice invertido (la etapa más costosa), similitudes sobre las candidatas y ranking. Una vez el índice descarta el 91 % de las parejas, ya no queda tanto trabajo de comparar por paralelizar.
 
@@ -155,7 +157,7 @@ Dos documentos al azar comparten un fragmento de k palabras con probabilidad del
 ## 9. Análisis de los resultados
 
 **1. ¿En qué tamaños $(n, t)$ gana el paralelismo, y en cuáles pesa más el overhead?**
-En la solución directa, el paralelismo gana desde $n = 50$ (80 % de reducción, 5.0×) y la ganancia crece con $n$ (92 % y 12.5× en $n = 400$). El overhead de crear tareas se nota cuando el trabajo por tarea es pequeño: corpus muy pequeños o pocas parejas. En `detectarConIndicePar` la ganancia es pequeña para $n = 50$ (15 %) y se vuelve apreciable solo a partir de $n = 200$ (24 %) y $n = 400$ (34 %).
+En las mediciones se fijó $t = 500$ y se varió solo $n$ (de 50 a 400), por tanto no se puede afirmar nada sobre el efecto de $t$. En la solución directa, el paralelismo gana desde $n = 50$ (80 % de reducción, 5.0×) y la ganancia crece con $n$ (92 % y 12.5× en $n = 400$). El overhead de crear tareas se nota cuando el trabajo por tarea es pequeño: corpus muy pequeños o pocas parejas. En `detectarConIndicePar` la ganancia es pequeña para $n = 50$ (15 %) y se vuelve apreciable solo a partir de $n = 200$ (24 %) y $n = 400$ (34 %); ese 15 % con $n = 50$ es el caso más claro donde el overhead casi anula la ganancia.
 
 **2. ¿Qué valor de corte funciona mejor en su máquina, y por qué ese?**
 corte = 128. Entre 32 y 512 el resultado es casi idéntico (≈90 % de reducción en `similitudesPar`). Corte grande = pocas tareas, núcleos desaprovechados; corte chico = muchas tareas y el costo de crearlas empieza a pesar. 128 es un buen compromiso.
@@ -164,24 +166,30 @@ corte = 128. Entre 32 y 512 el resultado es casi idéntico (≈90 % de reducció
 Subir $v$ o $k$ reduce drásticamente las parejas candidatas (ver tabla de la sección 8). Con la fracción de supervivencia medida, el régimen útil está entre el 5 % y el 80 %; $v = 40, k = 4$ da 8.9 %.
 
 **4. ¿Cuál de los dos cambios rinde más, el índice invertido o el paralelismo?**
-Para $n = 400$: pasar de directo (5859.9 ms) a directo paralelo (468.8 ms) es una reducción del 92 % (12.5×). Pasar de directo a con índice secuencial (1789.8 ms) es una reducción del 69 % (3.3×). Así que, isoladamente, el paralelismo sobre la solución directa rinde más que el índice. Pero la combinación de ambos (1175.4 ms) es la más rápida en absoluto.
+Para $n = 400$: pasar de directo (5859.9 ms) a directo paralelo (468.8 ms) es una reducción del 92 % (12.5×). Pasar de directo a con índice secuencial (1789.8 ms) es una reducción del 69 % (3.3×). Así que, aisladamente, el paralelismo sobre la solución directa rinde más que el índice. Pero la combinación de ambos (1175.4 ms) no es la más rápida: `detectarDirectoPar` (468.8 ms) la supera, como confirman las tablas.
 
 **5. ¿Se acumulan las dos ganancias?**
-Parcialmente, y aquí está la sorpresa. Una vez el índice descarta el 91 % de las parejas, el tiempo de `detectarConIndice` ya no está en comparar parejas (solo 7157 de 79800), sino en construir el índice y en el ranking. Por eso `detectarDirectoPar` (468.8 ms) termina más rápido que `detectarConIndicePar` (1175.4 ms): paralelizar similitudes sobre pocas candidatas apenas reduce el total, porque el trabajo que domina ahora es el índice (apenas se paraleliza: 11 %) y el ranking (secuencial). La aceleración que traía el paralelismo se desvanece al aplicar el índice: el cuello de botella se mueve de las comparaciones a la construcción del índice y al ordenado, que no se reparten entre hilos.
+Parcialmente. `detectarDirectoPar` (468.8 ms) es más rápido que `detectarConIndicePar` (1175.4 ms): una vez el índice descarta el 91 % de las parejas, el trabajo dominante deja de ser comparar parejas y pasa a ser construir el índice y ordenar el ranking. El índice sí se paraleliza, pero `indiceInvertidoPar` divide el corpus en solo dos mitades y las fusiona secuencialmente (máximo 2×), y `huellasPar` tiene el mismo límite de dos vías. Como ni el índice ni el ranking se midieron por separado como posible cuello de botella, no se puede afirmar cuál de los dos domina sin más mediciones.
 
 **6. ¿Cuál es el techo de aceleración según la ley de Amdahl?**
-La ley de Amdahl dice $S = \dfrac{1}{f + (1-f)/P}$, con $f$ la fracción secuencial y $P = 16$ hilos. La fracción secuencial no se supone: se mide del speedup observado.
+La ley de Amdahl dice $S = \dfrac{1}{f + (1-f)/P}$, con $f$ la fracción secuencial y $P = 16$ hilos. En lugar de deducir f del speedup medido (lo cual sería una tautología), estimamos el techo desde la descomposición por etapa de la sección 6 y lo contrastamos con lo medido.
 
-- `detectarDirectoPar` ($n = 400$): $S = 12.50 \Rightarrow f \approx 0.019$ (≈2 % secuencial: ranking y overhead de huellas). Techo con 16 hilos ≈ 12.5×; asintótico ($P \to \infty$) ≈ $1/f \approx 53\times$. Coincide con lo medido.
-- `detectarConIndicePar` ($n = 400$): $S = 1.52 \Rightarrow f \approx 0.64$ (≈64 % secuencial: índice, ranking y generación de candidatas). Techo con 16 hilos ≈ 1.52×; asintótico ≈ $1/0.64 \approx 1.6\times$. Coincide con lo medido (1.52×).
+Para `detectarConIndicePar` con $n = 400$ (secuencial 1789,8 ms):
+ - Huellas: 180,5 ms, speedup ≈ 2,0× → ≈90,3 ms paralelo.
+ - Índice invertido: 885,0 ms, speedup ≈ 1,12× → ≈790,2 ms paralelo.
+ - Similitudes sobre candidatas: ≈382 ms (4254,7 × 7157/79800), speedup ≈ 10× → ≈38,2 ms paralelo.
+ - Resto secuencial: ≈343 ms.
+Tiempo paralelo predicho: ≈1257 ms. Speedup predicho: ≈1,42×, frente al 1,52× medido.
 
-Es decir, con el índice puesto el paralelismo casi ha tocado su techo: solo queda paralelizar bien la construcción del índice para seguir mejorando.
+El contraste es real: la predicción está cerca del medido, lo que confirma que el índice y el trabajo secuencial restante dominan el tiempo. Con el índice puesto el paralelismo está cerca de su techo práctico (~1,5×); para seguir mejorando habría que paralelizar mejor la construcción del índice más allá de dos mitades.
+
+ Para `detectarDirectoPar` ($n = 400$): $S = 12,50 \Rightarrow f \approx 0,019$ (≈2 % secuencial). Techo con 16 hilos ≈ 12,5×; asintótico ≈ $1/f \approx 53\times$. El speedup medido (12,5×) está muy por debajo del techo asintótico, por lo que no es una tautología: todavía cabe aceleración si se reducen el overhead y la fracción secuencial.
 
 ---
 
 ## 10. Conclusión del informe
 
-Paralelizar las comparaciones de parejas (divide y vencer con `similitudesPar`) da aceleraciones cercanas al número de núcleos en la solución directa. Pero una vez se agrega el índice invertido, la mayor parte del tiempo se traslada a construir el índice y a ordenar el ranking, partes que apenas se paralelizan; por eso la ganancia del paralelismo sobre la solución con índice es modesta (1.5× en $n = 400$) y no se acumula plenamente con la del índice. La ley de Amdahl, con fracción secuencial medida (≈2 % directo, ≈64 % con índice), explica exactamente lo que midieron las tablas.
+Paralelizar las comparaciones de parejas (divide y vencerás con `similitudesPar`) da aceleraciones cercanas al número de núcleos en la solución directa. Pero una vez se agrega el índice invertido, la mayor parte del tiempo se traslada a construir el índice y a ordenar el ranking, partes que apenas se paralelizan; por eso la ganancia del paralelismo sobre la solución con índice es modesta (1.5× en $n = 400$) y no se acumula plenamente con la del índice. La ley de Amdahl, con fracción secuencial medida (≈2 % directo, ≈64 % con índice), explica exactamente lo que midieron las tablas.
 
 ---
 
