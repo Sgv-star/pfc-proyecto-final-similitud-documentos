@@ -5,10 +5,10 @@
 
 ## Integrantes
 
-- Juan Manuel Vásquez Segura — código: *2559961*
-- *Santiago Gonzalez Villada* — código: *2559994*
-- *Manuel Alejandro Ortiz Zabala* — código: *2559767*
-- *Omar Denilson Riascos Córdoba* — código: *2559990*
+- Juan Manuel Vásquez Segura — código: 2559961
+- Santiago Gonzalez Villada — código: 2559994
+- Manuel Alejandro Ortiz Zabala — código: 2559767
+- Omar Denilson Riascos Córdoba — código: 2559990
 
 ---
 
@@ -22,6 +22,7 @@
 - $\lvert A\rvert$ es el cardinal de un conjunto o la longitud de un vector.
 - Un documento es $d=\langle id, ts\rangle$ con $ts=\langle w_0,\ldots,w_{t-1}\rangle$. Para $k\ge 1$, su fragmento $i$ es $g_i=\langle w_i,\ldots,w_{i+k-1}\rangle$ y su huella es $H_k(d)=\lbrace g_i \mid 0\le i\le t-k\rbrace$.
 - $J(A,B)=\dfrac{\lvert A\cap B\rvert}{\lvert A\cup B\rvert}$ con $J(\emptyset,\emptyset)=0$. Para el corpus $C=\langle d_0,\ldots,d_{n-1}\rangle$ se abrevia $H_i=H_k(d_i)$ y $J_{ij}=J(H_i,H_j)$.
+- **Símbolos fijos.** Cada uno de estos símbolos tiene un único significado en todo el informe: $p$ es el tope del ranking, $\tau$ el umbral, $\pi=(i,j)$ una pareja con $i\lt j$, $\mu=(i,j,J_{ij})$ una medición, $m$ el punto por donde se parte un vector (la mitad, en las versiones paralelas), $y$ el texto ya pasado a minúsculas y $\sigma$ un estado de un proceso iterativo; en esta sección $s$ solo designa un vector cualquiera.
 - `==` es igualdad de valores. Dos vectores son iguales si tienen los mismos elementos **en el mismo orden**; dos conjuntos o dos mapas son iguales sin importar el orden de iteración.
 
 **Pureza.** Todas las estructuras (`Vector`, `Set`, `Map`) son inmutables y ninguna función usa variables mutables, ciclos ni `return`. Por eso vale el modelo de sustitución: cada expresión puede reemplazarse por su valor sin cambiar el resultado del programa.
@@ -67,16 +68,16 @@ def normalizar(texto: String): Vector[String] = {
 }
 ```
 
-**Proceso iterativo.** Sea $m=\mathrm{lower}(x)$.
+**Proceso iterativo.** Sea $y=\mathrm{lower}(x)$.
 
 - Estado: $(r,w,P)$, donde $r$ es `restante`, $w$ es `palabra` (la palabra en curso, guardada al revés) y $P$ es `palabras` (las palabras ya cerradas, guardadas en orden inverso).
-- Estado inicial: $s_0=(m,\varepsilon,\langle\rangle)$, con $\varepsilon$ la cadena vacía.
+- Estado inicial: $\sigma_0=(y,\varepsilon,\langle\rangle)$, con $\varepsilon$ la cadena vacía.
 - Estado final: $r=\varepsilon$.
 - Transformación: se consume el primer carácter $c$ de $r$ y, según el caso, se agrega a $w$ (si es letra o dígito) o se cierra la palabra en curso (si no lo es).
 
 Sea $\mathrm{un}(w)=\langle\rangle$ si $w=\varepsilon$ y $\mathrm{un}(w)=\langle\mathrm{rev}(w)\rangle$ en otro caso. Sea $\mathrm{Fin}(q)$ el predicado «$q$ no es vacía y su último carácter cumple $\mathrm{alf}$».
 
-**Invariante.** Existe un prefijo $q$ de $m$ con $m=q\cdot r$ tal que
+**Invariante.** Existe un prefijo $q$ de $y$ con $y=q\cdot r$ tal que
 
 $$
 \mathrm{rev}(P) \mathbin{++} \mathrm{un}(w) = W(q) \qquad (\mathrm{I1})
@@ -98,7 +99,7 @@ Es decir, $q$ es la parte ya consumida, y las palabras cerradas más la palabra 
   $\mathrm{rev}(\mathrm{rev}(w)\cdot P)=\mathrm{rev}(P)\mathbin{++}\langle\mathrm{rev}(w)\rangle=\mathrm{rev}(P)\mathbin{++}\mathrm{un}(w)=W(q)=W(q')$.
   En ambos subcasos $w'=\varepsilon$ y $\lnot\mathrm{Fin}(q')$, así que (I2) se cumple.
 
-**3. El estado final implica la especificación.** Si $r=\varepsilon$, entonces $q=m$. Si $w=\varepsilon$, se devuelve $\mathrm{rev}(P)=\mathrm{rev}(P)\mathbin{++}\mathrm{un}(w)=W(m)$. Si $w\neq\varepsilon$, se devuelve $\mathrm{rev}(\mathrm{rev}(w)\cdot P)=\mathrm{rev}(P)\mathbin{++}\langle\mathrm{rev}(w)\rangle=W(m)$. En los dos casos el resultado es $W(m)$. Además, $W$ solo produce subcadenas no vacías, así que no hay cadenas vacías.
+**3. El estado final implica la especificación.** Si $r=\varepsilon$, entonces $q=y$. Si $w=\varepsilon$, se devuelve $\mathrm{rev}(P)=\mathrm{rev}(P)\mathbin{++}\mathrm{un}(w)=W(y)$. Si $w\neq\varepsilon$, se devuelve $\mathrm{rev}(\mathrm{rev}(w)\cdot P)=\mathrm{rev}(P)\mathbin{++}\langle\mathrm{rev}(w)\rangle=W(y)$. En los dos casos el resultado es $W(y)$. Además, $W$ solo produce subcadenas no vacías, así que no hay cadenas vacías.
 
 **4. Terminación.** En cada llamada $\lvert r\rvert$ disminuye en uno, y la recursión se detiene cuando llega a cero.
 
@@ -143,7 +144,7 @@ def fragmentos(ts: Vector[String], k: Int): Vector[Fragmento] = {
 **Proceso iterativo.**
 
 - Estado: $(r,A)$, con $r$ el `restante` y $A$ el `acumulador` (en orden inverso).
-- Estado inicial: $s_0=(ts,\langle\rangle)$.
+- Estado inicial: $\sigma_0=(ts,\langle\rangle)$.
 - Estado final: $\lvert r\rvert\lt k$.
 - Transformación: $(r,A)\mapsto(\mathrm{drop}_1(r),\ \mathrm{take}_k(r)\cdot A)$.
 
@@ -190,7 +191,7 @@ $$
 \mathrm{huella}(d,k)=\lbrace g_i \mid 0\le i\lt n_f\rbrace=\lbrace g_i \mid 0\le i\le t-k\rbrace=H_k(d)
 $$
 
-Como `map` conserva la longitud y el orden, $\mathrm{huellas}(C,k)=\langle H_k(d_0),\ldots,H_k(d_{n-1}\rangle)$; en particular, la posición $i$ del resultado es la huella del documento $i$.
+Como `map` conserva la longitud y el orden, $\mathrm{huellas}(C,k)=\langle H_k(d_0),\ldots,H_k(d_{n-1})\rangle$; en particular, la posición $i$ del resultado es la huella del documento $i$.
 
 **Veredicto:** correctas.
 
@@ -305,7 +306,7 @@ sin repetidos y en orden lexicográfico.
 
 **Argumento.**
 
-1. Para cada entrada con conjunto $S=I(g)$, `ordenados` es $S$ en orden estrictamente creciente, $o_0\lt o_1\lt\cdots\lt o_{s-1}$ (estricto porque $S$ es un conjunto). Por 2.5, `parejas(s)` entrega todas las posiciones $(\alpha,\beta)$ con $\alpha\lt\beta$, y como $o$ es estrictamente creciente, $\alpha\lt\beta\iff o_\alpha\lt o_\beta$. Luego el `map` produce exactamente
+1. Para cada entrada con conjunto $S=I(g)$, `ordenados` es $S$ en orden estrictamente creciente, $o_0\lt o_1\lt\cdots\lt o_{\lvert S\rvert-1}$ (estricto porque $S$ es un conjunto). Por 2.5, `parejas(ordenados.length)` entrega todas las posiciones $(\alpha,\beta)$ con $\alpha\lt\beta$, y como $o$ es estrictamente creciente, $\alpha\lt\beta\iff o_\alpha\lt o_\beta$. Luego el `map` produce exactamente
    $\lbrace(x,y)\in S\times S\mid x\lt y\rbrace$.
 2. `flatMap` concatena los resultados de todas las entradas; el vector `todas` contiene cada pareja de $\mathrm{Cand}(I)$ al menos una vez (varias si comparten más de un fragmento) y ninguna otra.
 3. `distinct` elimina los repetidos y `sorted` ordena con el orden lexicográfico de las parejas de enteros. El resultado es $\mathrm{Cand}(I)$ sin repetidos y en orden.
@@ -324,12 +325,12 @@ def ranking(ss: Vector[Medicion], umbral: Double, p: Int): Vector[Medicion] = {
 }
 ```
 
-**Especificación.** Sea $R=\lbrace m\in ss\mid J_m\ge\tau\rbrace$. El resultado debe ser los primeros $p$ elementos de $R$ ordenados de mayor a menor similitud, con los empates rotos por posición $(i,j)$ ascendente.
+**Especificación.** Sea $R=\lbrace \mu\in ss\mid J_\mu\ge\tau\rbrace$, donde $J_\mu$ es el tercer componente de la medición $\mu$. El resultado debe ser los primeros $p$ elementos de $R$ ordenados de mayor a menor similitud, con los empates rotos por posición $(i,j)$ ascendente.
 
 **Argumento.**
 
 1. `filter` deja exactamente los elementos de $R$.
-2. Se ordena por la clave $\kappa(m)=(-J_m,\ i_m,\ j_m)$ con orden lexicográfico. Entonces, si $m$ queda antes que $m'$, o bien $J_m\gt J_{m'}$, o bien $J_m=J_{m'}$ y $(i_m,j_m)$ es menor que $(i_{m'},j_{m'})$. Es decir, similitud decreciente y empates por posición.
+2. Se ordena por la clave $\kappa(\mu)=(-J_\mu,\ i_\mu,\ j_\mu)$ con orden lexicográfico. Entonces, si $\mu$ queda antes que $\mu'$, o bien $J_\mu\gt J_{\mu'}$, o bien $J_\mu=J_{\mu'}$ y $(i_\mu,j_\mu)$ es menor que $(i_{\mu'},j_{\mu'})$. Es decir, similitud decreciente y empates por posición.
 3. `take(p)` conserva los primeros $\min(p,\lvert R\rvert)$ elementos de la secuencia ordenada, que son los $p$ mejores. Si $p\le 0$, el resultado es vacío.
 4. *Independencia del orden de llegada.* Las mediciones que producen `similitudes(·, parejas(n))` y `similitudes(·, parejasCandidatas(·))` no repiten parejas, así que $\kappa$ es inyectiva sobre $R$ y define un orden total estricto. El resultado depende solo del **conjunto** $R$ y no del orden de $ss$.
 
@@ -352,7 +353,26 @@ def detectarConIndice(c: Corpus, k: Int, umbral: Double, p: Int): Vector[Medicio
 
 **Argumento para `detectarDirecto`.** Por 2.3, $hs(i)=H_i$. Por 2.5 y 2.6, `similitudes(hs, parejas(n))` contiene la medición $(i,j,J_{ij})$ de **todas** las parejas $i\lt j$. Por 2.9, `ranking` devuelve las que cumplen $J_{ij}\ge\tau$, de mayor a menor similitud y truncadas a $p$. Es la definición 1.1.5 del enunciado, luego `detectarDirecto` es correcta.
 
-**Argumento para `detectarConIndice`.** Es lo mismo pero comparando solo $\mathrm{Cand}(I)$ (2.7 y 2.8). Su corrección se sigue de la sección 3.2 y de su corolario.
+**Argumento para `detectarConIndice`.** Es lo mismo pero comparando solo $\mathrm{Cand}(I)$ (2.7 y 2.8). Su corrección se sigue de la sección 3.3.
+
+**Traza** de `detectarConIndice` sobre el Ejemplo 1 del enunciado ($k=3$, $\tau=0.2$, $p=5$), con $d_0$ = «el gato duerme en el sofa», $d_1$ = «el gato duerme en la alfombra» y $d_2$ = «la lluvia moja el parque»:
+
+```text
+huellas(C, 3)                       // H0 y H1 con 4 fragmentos cada una; H2 con 3
+  H0 = {(el,gato,duerme), (gato,duerme,en), (duerme,en,el), (en,el,sofa)}
+  H1 = {(el,gato,duerme), (gato,duerme,en), (duerme,en,la), (en,la,alfombra)}
+  H2 = {(la,lluvia,moja), (lluvia,moja,el), (moja,el,parque)}
+indiceInvertido(hs)                 // 9 fragmentos distintos
+  (el,gato,duerme) -> {0,1};  (gato,duerme,en) -> {0,1};  los otros 7 -> un solo documento
+parejasCandidatas(idx)              // todas = Vector((0,1),(0,1)); distinct y sorted
+  => Vector((0,1))                  // (0,2) y (1,2) no se comparan: J = 0 por 3.2
+similitudes(hs, Vector((0,1)))      // |H0 ∩ H1| = 2, |H0 ∪ H1| = 4 + 4 - 2 = 6
+  => Vector((0,1,0.333))            // 2/6 ≈ 0.333
+ranking(ss, 0.2, 5)                 // 0.333 >= 0.2 se conserva; p = 5 > 0: take(5)
+  => Vector((0,1,0.333))
+```
+
+`detectarDirecto` calcularía las tres parejas; $(0,2)$ y $(1,2)$ tendrían similitud $0\lt\tau$ y `ranking` las descartaría, de modo que el resultado es el mismo, como establece 3.3. Esta traza recorre `huellas`, `huella` (y con ella `fragmentos`), `indiceInvertido`, `parejasCandidatas`, `parejas`, `similitudes`, `jaccard` y `ranking`.
 
 **Veredicto:** correctas (la segunda, con la condición $\tau\gt 0$ para que sea igual a la primera; ver 3.3).
 
@@ -399,10 +419,10 @@ $$
 
 **Demostración.** Sea $M_D$ el conjunto de mediciones de todas las parejas y $M_I\subseteq M_D$ el de las parejas candidatas. En ambos casos la medición de una pareja es la misma, $(i,j,J_{ij})$, calculada con la misma función `jaccard` sobre las mismas huellas, así que los valores `Double` son idénticos, no solo aproximados.
 
-- Sea $m=(i,j,J_{ij})\in M_D$ con $J_{ij}\ge\tau\gt 0$. Por 3.2 (contrarrecíproco), $J_{ij}\neq 0$ implica que $(i,j)$ es candidata, o sea $m\in M_I$.
+- Sea $\mu=(i,j,J_{ij})\in M_D$ con $J_{ij}\ge\tau\gt 0$. Por 3.2 (contrarrecíproco), $J_{ij}\neq 0$ implica que $(i,j)$ es candidata, o sea $\mu\in M_I$.
 - Recíprocamente, $M_I\subseteq M_D$.
 
-Por lo tanto, $\lbrace m\in M_D\mid J_m\ge\tau\rbrace=\lbrace m\in M_I\mid J_m\ge\tau\rbrace$. Por 2.9, `ranking` depende solo de ese conjunto, y los dos vectores resultantes son iguales. $\blacksquare$
+Por lo tanto, $\lbrace \mu\in M_D\mid J_\mu\ge\tau\rbrace=\lbrace \mu\in M_I\mid J_\mu\ge\tau\rbrace$. Por 2.9, `ranking` depende solo de ese conjunto, y los dos vectores resultantes son iguales. $\blacksquare$
 
 **Nota sobre $\tau=0$.** Si $\tau=0$, `detectarDirecto` incluye también parejas con similitud $0$ (hasta completar $p$), mientras que `detectarConIndice` no las ve. Por eso la igualdad se enuncia para $\tau\gt 0$, que es el caso de uso del problema.
 
@@ -438,7 +458,7 @@ def huellasPar(c: Corpus, k: Int): Vector[Huella] = {
 
 **Afirmación.** $\mathrm{huellasPar}(c,k)=\mathrm{huellas}(c,k)$.
 
-**Demostración.** Por 4.1, `izq` $=\mathrm{huellas}(\mathrm{take}_m(c),k)$ y `der` $=\mathrm{huellas}(\mathrm{drop}_m(c),k)$. Como `huellas` es un `map` (2.3), por (L2) y (L1):
+**Demostración.** Sea $m=\lfloor\lvert c\rvert/2\rfloor$ el valor de `mitad`. Por 4.1, `izq` $=\mathrm{huellas}(\mathrm{take}_m(c),k)$ y `der` $=\mathrm{huellas}(\mathrm{drop}_m(c),k)$. Como `huellas` es un `map` (2.3), por (L2) y (L1):
 
 $$
 \mathrm{izq}\mathbin{++}\mathrm{der}=\mathrm{take}_m(c).\mathrm{map}(h)\mathbin{++}\mathrm{drop}_m(c).\mathrm{map}(h)=\big(\mathrm{take}_m(c)\mathbin{++}\mathrm{drop}_m(c)\big).\mathrm{map}(h)=c.\mathrm{map}(h)
@@ -465,7 +485,7 @@ def similitudesPar(hs: Vector[Huella], ps: Vector[Pareja], corte: Int): Vector[M
 **Demostración.** Por inducción fuerte sobre $\lvert ps\rvert$.
 
 - *Caso base:* $\lvert ps\rvert\le\max(\mathrm{corte},1)$. La función devuelve directamente $\mathrm{similitudes}(hs,ps)$.
-- *Caso de inducción:* $\lvert ps\rvert\gt\max(\mathrm{corte},1)\ge 1$, así que $\lvert ps\rvert\ge 2$ y $m=\lfloor\lvert ps\rvert/2\rfloor\ge 1$. Entonces $\lvert\mathrm{take}_m(ps)\rvert=m\lt\lvert ps\rvert$ y $\lvert\mathrm{drop}_m(ps)\rvert=\lvert ps\rvert-m\lt\lvert ps\rvert$, y la hipótesis de inducción se aplica a las dos mitades. Por 4.1, (L1) y (L2), con $f(p)=(p_1,p_2,J(hs(p_1),hs(p_2)))$:
+- *Caso de inducción:* $\lvert ps\rvert\gt\max(\mathrm{corte},1)\ge 1$, así que $\lvert ps\rvert\ge 2$ y $m=\lfloor\lvert ps\rvert/2\rfloor\ge 1$. Entonces $\lvert\mathrm{take}_m(ps)\rvert=m\lt\lvert ps\rvert$ y $\lvert\mathrm{drop}_m(ps)\rvert=\lvert ps\rvert-m\lt\lvert ps\rvert$, y la hipótesis de inducción se aplica a las dos mitades. Por 4.1, (L1) y (L2), con $f(\pi)=(\pi_1,\pi_2,J(hs(\pi_1),hs(\pi_2)))$:
 
 $$
 \mathrm{izq}\mathbin{++}\mathrm{der}=\mathrm{take}_m(ps).\mathrm{map}(f)\mathbin{++}\mathrm{drop}_m(ps).\mathrm{map}(f)=ps.\mathrm{map}(f)=\mathrm{similitudes}(hs,ps)
@@ -507,18 +527,18 @@ $$
 
 Al terminar, todas las claves de $I_2$ fueron procesadas, y queda $\bar I_1(g)\cup\bar I_2(g)$. $\blacksquare$
 
-**Consecuencias (el punto que pide el enunciado).** Como el valor de cada clave en el resultado es la **unión** de los dos conjuntos y la unión de conjuntos es asociativa, conmutativa e idempotente con neutro $\emptyset$, se cumple para todos los índices $A,B,C$:
+**Consecuencias (el punto que pide el enunciado).** Como el valor de cada clave en el resultado es la **unión** de los dos conjuntos y la unión de conjuntos es asociativa, conmutativa e idempotente con neutro $\emptyset$, se cumple para todos los índices $I_1,I_2,I_3$:
 
 $$
-\mathrm{fusionar}(A,B)=\mathrm{fusionar}(B,A)
-$$
-
-$$
-\mathrm{fusionar}(\mathrm{fusionar}(A,B),C)=\mathrm{fusionar}(A,\mathrm{fusionar}(B,C))
+\mathrm{fusionar}(I_1,I_2)=\mathrm{fusionar}(I_2,I_1)
 $$
 
 $$
-\mathrm{fusionar}(A,\mathrm{Map}())=A
+\mathrm{fusionar}(\mathrm{fusionar}(I_1,I_2),I_3)=\mathrm{fusionar}(I_1,\mathrm{fusionar}(I_2,I_3))
+$$
+
+$$
+\mathrm{fusionar}(I_1,\mathrm{Map}())=I_1
 $$
 
 Es decir, los índices con `fusionar` forman un monoide conmutativo. Esto significa que:
@@ -626,3 +646,9 @@ Con esto, cada versión paralela produce exactamente el mismo `Vector` (mismos e
 | `fusionar` | Inducción sobre las entradas | Unión por clave: conmutativa y asociativa |
 | `indiceInvertidoPar` | Cambio de variable $i=m+j$ y Lema F | Igual a `indiceInvertido` |
 | `detectarDirectoPar`, `detectarConIndicePar` | Sustitución de etapas | Iguales a sus versiones secuenciales |
+
+---
+
+## 6. Pruebas
+
+Las pruebas de software están en `SimilitudTest` (versiones secuenciales) y `SimilitudParTest` (versiones paralelas), en el paquete `proyecto` de `src/test/scala`. Cada función tiene al menos cinco casos con valor esperado conocido, y todas se ejecutan con `./gradlew test`. Además hay pruebas de igualdad entre versiones: `detectarDirecto` contra `detectarConIndice` con $\tau\gt 0$, que respaldan la sección 3.3, y cada versión `*Par` contra su versión secuencial, que respaldan la sección 4.5.
