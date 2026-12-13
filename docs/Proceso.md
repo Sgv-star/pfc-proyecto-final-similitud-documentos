@@ -1,8 +1,27 @@
 # Informe de procesos
 
+**Proyecto final — Fundamentos de programación funcional y concurrente**
+Detección de similitud entre documentos
+
+## Integrantes
+
+| Nombre completo | Código |
+|---|---|
+| Juan Manuel Vásquez Segura | 2559961 |
+| Santiago Gonzalez Villada | 2559994 |
+| Manuel Alejandro Ortiz Zabala | 2559767 |
+| Omar Denilson Riascos Córdoba | 2559990 |
+
+---
+
 Este informe muestra, para cada función recursiva del proyecto, un ejemplo
 pequeño y el estado de la pila de llamados en cada paso, según el código de
 `Similitud.scala` y `SimilitudPar.scala`.
+
+Cada tabla tiene **una fila por llamada** y muestra los **argumentos con que
+entra** esa llamada. La fila final, que es la que cae en el caso base, muestra
+el valor que se devuelve. Los diagramas dibujan las mismas llamadas, de modo que
+tabla y diagrama siempre describen lo mismo.
 
 Un detalle que vale para todo el documento: la recursión **de cola** no deja
 llamados pendientes. Cada paso reemplaza el estado del anterior en lugar de
@@ -39,7 +58,7 @@ def normalizar(texto: String): Vector[String] = {
 La función interna `recorrer` tiene tres parámetros:
 
 * `restante`: el texto que falta por procesar. En cada paso pierde su primer carácter.
-* `palabra`: la palabra en construcción, guardada **al revés** para que agregar un carácter al frente cueste $O(1)$.
+* `palabra`: la palabra en construcción, guardada **al revés** para que cada llamada solo tenga que anteponer un carácter.
 * `palabras`: el vector de palabras ya cerradas, también llenado al frente.
 
 Como la palabra se guarda invertida, hay que darle la vuelta antes de insertarla. Por la misma razón, el vector final se invierte una vez en el caso base, y así las palabras quedan en su orden original.
@@ -48,39 +67,40 @@ Como la palabra se guarda invertida, hay que darle la vuelta antes de insertarla
 
 Primero se pasa todo a minúsculas; el texto queda igual. Luego arranca `recorrer("ab, c!", "", [])`.
 
-| Paso | `restante` | `c` | Regla que se aplica | `palabra` | `palabras` |
-|---|---|---|---|---|---|
-| 0 | `"ab, c!"` | — | llamada inicial | `""` | `[]` |
-| 1 | `"ab, c!"` | `a` | letra: alarga | `"a"` | `[]` |
-| 2 | `"b, c!"` | `b` | letra: alarga | `"ba"` | `[]` |
-| 3 | `", c!"` | `,` | separador con palabra: cierra | `""` | `["ab"]` |
-| 4 | `" c!"` | ` ` | separador con palabra vacía: ignora | `""` | `["ab"]` |
-| 5 | `"c!"` | `c` | letra: alarga | `"c"` | `["ab"]` |
-| 6 | `"!"` | `!` | separador con palabra: cierra | `""` | `["c", "ab"]` |
-| 7 | `""` | — | caso base | `""` | `["c", "ab"]` |
+| Llamada | `restante` | `palabra` | `palabras` | Regla que se aplica |
+|---|---|---|---|---|
+| 1 | `"ab, c!"` | `""` | `[]` | `a` es letra: alarga |
+| 2 | `"b, c!"` | `"a"` | `[]` | `b` es letra: alarga |
+| 3 | `", c!"` | `"ba"` | `[]` | `,` separador con palabra: cierra `"ab"` |
+| 4 | `" c!"` | `""` | `["ab"]` | ` ` separador con palabra vacía: ignora |
+| 5 | `"c!"` | `""` | `["ab"]` | `c` es letra: alarga |
+| 6 | `"!"` | `"c"` | `["ab"]` | `!` separador con palabra: cierra `"c"` |
+| 7 | `""` | `""` | `["c", "ab"]` | caso base: devuelve `["ab", "c"]` |
 
-En el caso base la palabra está vacía, así que el resultado es `palabras.reverse`, es decir `["ab", "c"]`. La función devuelve `Vector(ab, c)`, que coincide con el valor esperado.
-
-Nótense dos cosas. El paso 4 es el que evita las cadenas vacías: un separador después de otro no cierra nada. Y como las palabras se insertan al frente, el vector queda con la última palabra calculada en la primera posición; por eso se invierte al final.
+Las llamadas de entrada son siete, y la siete cae en el caso base. El paso 4 es el que evita las cadenas vacías: un separador después de otro no cierra nada. Y como las palabras se insertan al frente, el vector queda con la última palabra calculada en la primera posición; por eso se invierte al final, y la función devuelve `Vector(ab, c)`.
 
 ```mermaid
 sequenceDiagram
-    participant P0 as recorrer("ab, c!", "", [])
-    participant P1 as recorrer("b, c!", "a", [])
-    participant P2 as recorrer(", c!", "ba", [])
-    participant P3 as recorrer(" c!", "", ["ab"])
-    participant P4 as recorrer("c!", "", ["ab"])
-    participant P5 as recorrer("!", "c", ["ab"])
-    participant P6 as recorrer("", "", ["c","ab"])
+    participant P1 as recorrer("ab, c!", "", [])
+    participant P2 as recorrer("b, c!", "a", [])
+    participant P3 as recorrer(", c!", "ba", [])
+    participant P4 as recorrer(" c!", "", ["ab"])
+    participant P5 as recorrer("c!", "", ["ab"])
+    participant P6 as recorrer("!", "c", ["ab"])
+    participant P7 as recorrer("", "", ["c","ab"])
 
-    P0->>P1: letra a
-    P1->>P2: letra b
-    P2->>P3: coma, cierra "ab"
-    P3->>P4: espacio ignorado
-    P4->>P5: letra c
-    P5->>P6: signo, cierra "c"
-    P6-->>P0: ["c","ab"].reverse = ["ab","c"]
+    P1->>P2: letra a
+    P2->>P3: letra b
+    P3->>P4: coma, cierra "ab"
+    P4->>P5: espacio ignorado
+    P5->>P6: letra c
+    P6->>P7: signo, cierra "c"
+    P7-->>P1: ["c","ab"].reverse = ["ab","c"]
 ```
+
+### Sobre el costo
+
+La pila se mantiene constante, pero el tiempo de cada llamada no es constante. `palabra` y `palabras` son valores inmutables, así que `c +: palabra` y `palabra.reverse +: palabras` crean copias nuevas: sumar un carácter cuesta proporcional al largo de la palabra ya construida. Lo mismo pasa con `restante.tail`, que en `String` recorta la cadena y cuesta proporcional al texto que queda. El recorrido es correcto y no desborda la pila, pero su tiempo es cuadrático en el largo del texto, no lineal.
 
 ## 2. `fragmentos`
 
@@ -105,43 +125,47 @@ El caso base es `restante.length < k`: ya no caben más ventanas. La condición 
 
 ### Ejemplo: `fragmentos(Vector("a","b","c","d"), 2)`
 
-| Paso | `restante` | ¿Cabe otra ventana? | `restante.take(2)` | `acumulador` |
-|---|---|---|---|---|
-| 0 | `[a, b, c, d]` | sí (4 ≥ 2) | `[a, b]` | `[[a,b]]` |
-| 1 | `[b, c, d]` | sí (3 ≥ 2) | `[b, c]` | `[[b,c], [a,b]]` |
-| 2 | `[c, d]` | sí (2 ≥ 2) | `[c, d]` | `[[c,d], [b,c], [a,b]]` |
-| 3 | `[d]` | no (1 < 2) | — | `[[c,d], [b,c], [a,b]]` |
+| Llamada | `restante` | `acumulador` | Regla que se aplica |
+|---|---|---|---|
+| 1 | `[a, b, c, d]` | `[]` | caben ventanas (4 ≥ 2): toma `[a,b]` |
+| 2 | `[b, c, d]` | `[[a,b]]` | caben ventanas (3 ≥ 2): toma `[b,c]` |
+| 3 | `[c, d]` | `[[b,c], [a,b]]` | caben ventanas (2 ≥ 2): toma `[c,d]` |
+| 4 | `[d]` | `[[c,d], [b,c], [a,b]]` | caso base (1 < 2): devuelve `[[a,b], [b,c], [c,d]]` |
 
-En el paso 3 el caso base devuelve `acumulador.reverse`, o sea `[[a,b], [b,c], [c,d]]`, que es lo que espera la prueba de contrato.
+La llamada 4 es la que cae en el caso base y devuelve `acumulador.reverse`, o sea `[[a,b], [b,c], [c,d]]`, que es lo que espera la prueba de contrato.
 
 Como el acumulador crece por el frente, el orden queda al revés y el `reverse` del caso base lo corrige. Ahí no hay inversiones de palabras, porque cada ventana sale de `take(k)` y llega en su orden natural.
 
 ```mermaid
 sequenceDiagram
-    participant F0 as ventanas([a,b,c,d], [])
-    participant F1 as ventanas([b,c,d], [[a,b]])
-    participant F2 as ventanas([c,d], [[b,c],[a,b]])
-    participant F3 as ventanas([d], [[c,d],[b,c],[a,b]])
+    participant F1 as ventanas([a,b,c,d], [])
+    participant F2 as ventanas([b,c,d], [[a,b]])
+    participant F3 as ventanas([c,d], [[b,c],[a,b]])
+    participant F4 as ventanas([d], [[c,d],[b,c],[a,b]])
 
-    F0->>F1: take(2) = [a,b]
-    F1->>F2: take(2) = [b,c]
-    F2->>F3: take(2) = [c,d]
-    F3-->>F0: 1 < 2, caso base, reverse
+    F1->>F2: take(2) = [a,b]
+    F2->>F3: take(2) = [b,c]
+    F3->>F4: take(2) = [c,d]
+    F4-->>F1: 1 < 2, caso base, reverse
 ```
 
 ### Ejemplo con el caso base en medio: `fragmentos(Vector("a","b","c"), 2)`
 
-| Paso | `restante` | `take(2)` | `acumulador` |
+| Llamada | `restante` | `acumulador` | Regla que se aplica |
 |---|---|---|---|
-| 0 | `[a, b, c]` | `[a, b]` | `[[a,b]]` |
-| 1 | `[b, c]` | `[b, c]` | `[[b,c], [a,b]]` |
-| 2 | `[c]` | — | caso base |
+| 1 | `[a, b, c]` | `[]` | caben ventanas (3 ≥ 2): toma `[a,b]` |
+| 2 | `[b, c]` | `[[a,b]]` | caben ventanas (2 ≥ 2): toma `[b,c]` |
+| 3 | `[c]` | `[[b,c], [a,b]]` | caso base (1 < 2): devuelve `[[a,b], [b,c]]` |
 
 Aquí se ve por qué el largo tiene que ser **mayor o igual** a `k` para tomar otra ventana: con `[c]` ya no alcanza.
 
+### Sobre el costo
+
+Igual que en `normalizar`, la pila queda constante pero cada llamada no cuesta tiempo constante: `restante.drop(1)` y `restante.take(k)` construyen vectores nuevos, así que armar las $t-k+1$ ventanas es cuadrático en la cantidad de palabras. `acumulador.reverse` sí es lineal y se hace una sola vez.
+
 ## 3. `similitudesPar`
 
-Las funciones paralelas recursivas usan dividir y vencer. La única recursiva hoy es `similitudesPar`, que reparte el vector de parejas por la mitad y resuelve secuencialmente cuando el trozo es pequeño.
+Las funciones paralelas recursivas usan dividir y vencer. La única recursiva de la parte paralela es `similitudesPar`, que reparte el vector de parejas por la mitad y resuelve secuencialmente cuando el trozo es pequeño.
 
 ```scala
 def similitudesPar(hs: Vector[Huella], ps: Vector[Pareja],
@@ -162,37 +186,78 @@ Esta **no** es de cola: las dos ramas se lanzan con `parallel` y el resultado de
 
 Con 4 documentos hay $\binom{4}{2} = 6$ parejas, y `parejas(4)` devuelve `[(0,1), (0,2), (0,3), (1,2), (1,3), (2,3)]`. Con `corte = 1`, cualquier trozo de más de una pareja se vuelve a partir.
 
-La llamada inicial recibe las 6 parejas, que son más que `corte = 1`, así que se parte en dos trozos de 3: `IZQ` y `DER`. Cada uno se lanza como tarea con `parallel`; mientras una corre en el hilo actual, la otra corre en el pool.
+La llamada inicial recibe las 6 parejas, que son más que `corte = 1`, así que se parte en dos trozos de 3: `IZQ` y `DER`. Cada uno se lanza con `parallel`; mientras una corre en el hilo actual, la otra corre en el pool. Las dos hacen lo mismo: se vuelven a partir en un trozo de una pareja y otro de dos, y el de dos se parte una vez más hasta quedar en parejas sueltas.
 
-* **`IZQ`** tiene 3 parejas, todavía más que el corte, así que se vuelve a partir en `A = [(0,1)]` y `B = [(0,2), (0,3)]`. El trozo `A` cae en el caso base (`1 <= 1`) y se resuelve con `similitudes`. El trozo `B` se parte otra vez en `[(0,2)]` y `[(0,3)]`, y las dos llegan al caso base.
-* **`DER`** se comporta igual: se parte en `[(1,2)]` y `[(1,3), (2,3)]`, y baja hasta parejas individuales.
-* Al final cada trozo devuelve sus mediciones y se concatenan con `izq ++ der` en el camino de vuelta.
+#### Marcos activos en cada momento
+
+| Momento | Marco que se activa | Marcos activos después | Qué pasa |
+|---|---|---|---|
+| 1 | `R` | `[R]` | 6 parejas; crea el reparto 3 / 3 |
+| 2 | `I1` | `[R, I1]` | 3 parejas; crea el reparto 1 / 2 |
+| 3 | `I2` | `[R, I1, I2]` | `[(0,1)]`; es el caso base, resuelve con `similitudes` |
+| 4 | — | `[R, I1]` | `I2` devuelve `[(0,1,1.0)]` |
+| 5 | `I3` | `[R, I1, I3]` | `[(0,2), (0,3)]`; crea el reparto 1 / 1 |
+| 6 | `I4` | `[R, I1, I3, I4]` | `[(0,2)]`; caso base, devuelve `[(0,2,1.0)]` |
+| 7 | `I5` | `[R, I1, I3, I5]` | `[(0,3)]`; caso base, devuelve `[(0,3,0.0)]` |
+| 8 | — | `[R, I1]` | `I3` concatena y devuelve `[(0,2,1.0), (0,3,0.0)]` |
+| 9 | — | `[R]` | `I1` concatena y devuelve `[(0,1,1.0), (0,2,1.0), (0,3,0.0)]` |
+| 10 | `D1` | `[R, D1]` | 3 parejas de la derecha; crea el reparto 1 / 2 |
+| 11 | `D2` | `[R, D1, D2]` | `[(1,2)]`; caso base, devuelve `[(1,2,1.0)]` |
+| 12 | `D3` | `[R, D1, D3]` | `[(1,3), (2,3)]`; crea el reparto 1 / 1 |
+| 13 | `D4` | `[R, D1, D3, D4]` | `[(1,3)]`; caso base, devuelve `[(1,3,0.0)]` |
+| 14 | `D5` | `[R, D1, D3, D5]` | `[(2,3)]`; caso base, devuelve `[(2,3,0.0)]` |
+| 15 | — | `[R, D1]` | `D3` concatena y devuelve `[(1,3,0.0), (2,3,0.0)]` |
+| 16 | — | `[R]` | `D1` concatena y devuelve `[(1,2,1.0), (1,3,0.0), (2,3,0.0)]` |
+| 17 | — | `[]` | `R` concatena las seis mediciones y devuelve el resultado |
+
+El marco más profundo alcanza **cuatro** marcos: `[R, I1, I3, I4]` en la izquierda y `[R, D1, D3, D4]` en la derecha. Son cuatro marcos porque hubo **tres particiones** en el camino: `6 → 3 → 2 → 1`.
 
 ```mermaid
-graph TD
-    R["similitudesPar: 6 parejas"] --> IZQ["tarea IZQ: 3 parejas"]
-    R --> DER["tarea DER: 3 parejas"]
-    IZQ --> A["(0,1): 1 pareja, corte, similitudes"]
-    IZQ --> B["(0,2),(0,3): 2 parejas"]
-    B --> B1["(0,2): corte"]
-    B --> B2["(0,3): corte"]
-    DER --> F["(1,2): 1 pareja, corte, similitudes"]
-    DER --> G["(1,3),(2,3): 2 parejas"]
-    G --> G1["(1,3): corte"]
-    G --> G2["(2,3): corte"]
-    A --> J["izq ++ der"]
-    B1 --> J
-    B2 --> J
-    F --> J
-    G1 --> J
-    G2 --> J
+sequenceDiagram
+    participant R as R: 6 parejas
+    participant I1 as I1: 3 parejas
+    participant I3 as I3: (0,2),(0,3)
+    participant I4 as I4: (0,2)
+    participant I5 as I5: (0,3)
+
+    R->>R: parte 6 en 3 y 3
+    R->>I1: paralelo izquierda
+    I1->>I1: parte 3 en 1 y 2
+    I1->>I4: (0,1) va directo a similitudes
+    I1->>I3: paralelo derecha, 2 parejas
+    I3->>I4: paralelo izquierda
+    I4-->>I3: [(0,2,1.0)]
+    I3->>I5: paralelo derecha
+    I5-->>I3: [(0,3,0.0)]
+    I3-->>I1: izq ++ der = [(0,2,1.0),(0,3,0.0)]
+    I1-->>R: izq ++ der = [(0,1,1.0),(0,2,1.0),(0,3,0.0)]
+    Note over R: la derecha se despliega igual con D1, D3, D4 y D5
+    R-->>R: izq ++ der con las seis mediciones
 ```
 
-En la pila real esto son tres niveles: `R` esperando a `IZQ` y `DER`, cada uno esperando a sus hijos, y los hijos resolviendo en `similitudes`. Con `corte = 0` o negativo pasa lo mismo, porque la condición usa `Math.max(corte, 1)`: nunca se crea una tarea para una pareja sola.
+#### Cómo se va desplegando
 
-Cada rama produce sus mediciones en el orden de `ps` y la concatenación `izq ++ der` respeta ese orden, por eso el resultado es idéntico al de `similitudes`. El caso base acota la recursión: con `ps.length <= corte` se deja el trabajo en la versión secuencial y no se crean más tareas.
+La concatenación **no ocurre una sola vez al final**: ocurre en cada marco, al volver, y cada nivel une solo sus dos mitades. Leído de abajo hacia arriba sobre el camino de la izquierda:
 
-## 3.1 `detectarDirectoPar` (encadena el paralelismo)
+```text
+I4 devuelve [(0,2,1.0)]
+I5 devuelve [(0,3,0.0)]
+I3 devuelve [(0,2,1.0)] ++ [(0,3,0.0)]              = [(0,2,1.0), (0,3,0.0)]
+I2 devuelve [(0,1,1.0)]
+I1 devuelve [(0,1,1.0)] ++ [(0,2,1.0), (0,3,0.0)]   = [(0,1,1.0), (0,2,1.0), (0,3,0.0)]
+```
+
+Y en el marco raíz se juntan las dos ramas:
+
+```text
+R devuelve izq ++ der = [(0,1,1.0), (0,2,1.0), (0,3,0.0), (1,2,1.0), (1,3,0.0), (2,3,0.0)]
+```
+
+Ese resultado es idéntico al de `similitudes`, en el mismo orden de `ps`. Con `corte = 0` o negativo pasa lo mismo, porque la condición usa `Math.max(corte, 1)`: nunca se crea una tarea para una pareja sola.
+
+Una precisión sobre la pila: la profundidad es logarítmica en la cantidad de parejas (aquí, cuatro marcos), pero las ramas no están todas activas al mismo tiempo. La tabla describe el recorrido en orden, primero la izquierda completa y después la derecha; las dos tareas creadas con `parallel` sí llegan a estar vivas a la vez, repartidas entre el hilo actual y el pool. El caso base acota la recursión: con `ps.length <= corte` se deja el trabajo en la versión secuencial y no se crean más tareas.
+
+### `detectarDirectoPar` (encadena el paralelismo)
 
 Esta solución sí es una composición de funciones, pero el proceso que genera importa porque cada etapa ya paraleliza por su cuenta:
 
@@ -213,7 +278,7 @@ graph LR
     C --> D["ranking: secuencial"]
 ```
 
-## 3.2 `detectarConIndicePar` (tres etapas paralelas)
+### `detectarConIndicePar` (tres etapas paralelas)
 
 ```scala
 def detectarConIndicePar(c: Corpus, k: Int, umbral: Double, p: Int, corte: Int): Vector[Medicion] = {
@@ -234,7 +299,14 @@ graph LR
     D --> E["ranking: secuencial"]
 ```
 
-El `indiceInvertidoPar` tiene su propio proceso de dos tareas, en el que la mitad derecha se indexa en cero y luego se desplazan sus posiciones:
+El `indiceInvertidoPar` tiene su propio proceso de dos tareas. La mitad derecha se indexa en cero, así que sus posiciones quedan desplazadas, y es **la propia tarea derecha** la que las desplaza: el `.map` está dentro del segundo argumento de `parallel`, no después.
+
+```scala
+val (izq, der) = parallel(
+  indiceInvertido(hs.take(mitad)),
+  indiceInvertido(hs.drop(mitad)).map(e => (e._1, e._2.map(i => i + mitad))))
+fusionar(izq, der)
+```
 
 ```mermaid
 sequenceDiagram
@@ -244,25 +316,71 @@ sequenceDiagram
 
     M->>I: indiceInvertido(hs.take(mitad))
     M->>D: indiceInvertido(hs.drop(mitad))
-    D-->>M: índice con posiciones desde 0
-    M->>M: desplaza cada posición con i + mitad
-    I-->>M: índice izquierdo
-    M-->>M: fusionar(izq, der)
+    D->>D: desplaza sus propias posiciones con i + mitad
+    I-->>M: índice izquierdo, ya sin desplazamiento
+    D-->>M: índice derecho, ya desplazado
+    M->>M: fusionar(izq, der)
 ```
 
-## 4. Funciones sin recursión propia
+Por eso el desplazamiento no aparece en el hilo que coordina: es trabajo de la tarea derecha, y se hace antes de que su resultado salga de la tarea.
 
-Algunas funciones recorren colecciones con `map` y filtros, pero no generan llamados recursivos propios; se describen en `Correccion.md`. Para completar el panorama:
+## 4. Funciones de alto orden
 
-* `huella` aplica `fragmentos` y convierte el resultado en un `Set`.
-* `huellas` recorre el corpus con `map` y llama a `huella` una vez por documento.
-* `huellasPar` aplica `parallel` sobre las dos mitades del corpus; el paralelismo lo aporta `parallel`, no una recursión escrita por nosotros.
-* `fusionar` recorre un índice con `foldLeft`; no es recursiva de cola escrita por nosotros, pero tampoco crea tareas.
-* `parejasCandidatas`, `ranking` y `similitudes` trabajan con `flatMap`, `filter`, `sortBy` y `map` sobre colecciones.
+La rúbrica pide explicar **el enfoque** de funciones de alto orden y el proceso que sigue la solución. Este es el punto donde se ve: en casi todo el proyecto la iteración no se escribe a mano, sino que se le entrega a una función que recibe otra función como argumento. Por eso la solución no tiene ni un `while`, y las únicas recursiones son `normalizar`, `fragmentos` y `similitudesPar`.
+
+El patrón es siempre el mismo: se declara **qué** transformar, y la biblioteca decide **cómo** recorrer. Los tres casos que más se usan:
+
+| Función de alto orden | Recibe | Dónde aparece | Qué se logra |
+|---|---|---|---|
+| `map` | una función elemento → elemento | `huellas`, `similitudes` | una huella por documento, una medición por pareja |
+| `flatMap` | una función elemento → colección | `parejas`, `indiceInvertido`, `parejasCandidatas` | aplanar la lista de listas |
+| `filter` | un predicado | `ranking`, `parejasCandidatas` | quedarse con lo que cumple |
+| `foldLeft` | un valor inicial y una función (acumulado, elemento) → acumulado | `fusionar` | reducir una colección a un único valor |
+| `groupBy` y `sortBy` | un criterio calculado | `indiceInvertido`, `ranking` | agrupar y ordenar sin escribir el algoritmo |
+
+### Trazado de `fusionar` con `foldLeft`
+
+```scala
+def fusionar(i1: Indice, i2: Indice): Indice =
+  i2.foldLeft(i1) { (acc, entrada) =>
+    acc.updated(entrada._1, acc.getOrElse(entrada._1, Set.empty[Int]) ++ entrada._2)
+  }
+```
+
+La función que recibe `foldLeft` es la lambda `(acc, entrada) => …`. `foldLeft` la aplica una vez por entrada de `i2`, y el `acc` de un paso es el resultado del anterior. Con `i1 = [[a,b] → {0}, [c,d] → {1}]` e `i2 = [[a,b] → {2}, [e,f] → {2}]`:
+
+| Paso | `acc` al entrar | `entrada` | Cálculo | `acc` al salir |
+|---|---|---|---|---|
+| 1 | `[[a,b] → {0}, [c,d] → {1}]` | `[a,b] → {2}` | `{0} ++ {2}` | `[[a,b] → {0,2}, [c,d] → {1}]` |
+| 2 | `[[a,b] → {0,2}, [c,d] → {1}]` | `[e,f] → {2}` | no está: `∅ ++ {2}` | `[[a,b] → {0,2}, [c,d] → {1}, [e,f] → {2}]` |
+
+El paso 1 es el interesante: el fragmento está en los dos índices, y la lambda usa `getOrElse` para no perder el conjunto que ya tenía. Sin ese `getOrElse`, la segunda mitad pisaría a la primera y el índice quedaría mal. El paso 2 es el caso nuevo, donde `getOrElse` entrega el conjunto vacío y basta con agregar la entrada.
+
+### Trazado de `ranking` con `filter`, `sortBy` y `take`
+
+```scala
+val queAlcanzan = ss.filter(m => m._3 >= umbral)
+val ordenadas = queAlcanzan.sortBy(m => (-m._3, m._1, m._2))
+if (p <= 0) Vector() else ordenadas.take(p)
+```
+
+Aquí se encadenan tres funciones de alto orden, y cada una recibe una función distinta. Con `ss = [(0,1,0.2), (0,2,0.9), (1,2,0.9), (0,3,0.4), (1,3,0.2)]`, `umbral = 0.4` y `p = 2`:
+
+| Etapa | Función que recibe | Qué pasa | Resultado |
+|---|---|---|---|
+| `filter` | `m => m._3 >= umbral` | descarta 0.2 y 0.2 | `[(0,2,0.9), (1,2,0.9), (0,3,0.4)]` |
+| `sortBy` | `m => (-m._3, m._1, m._2)` | ordena por similitud descendente y desempata por `i` y `j` | `[(0,2,0.9), (1,2,0.9), (0,3,0.4)]` |
+| `take` | — | se queda con las 2 primeras | `[(0,2,0.9), (1,2,0.9)]` |
+
+Lo importante ocurre en `sortBy`: la lambda no devuelve el elemento sino la **clave** por la que se compara, una tupla con el negativo de la similitud. Negar la similitud convierte un orden ascendente (el único que da `sortBy`) en el descendente que se necesita, sin escribir ningún comparador. Los otros dos campos deciden los empates por posición y no por orden de llegada.
+
+### Qué se gana con este enfoque
+
+Cada etapa se puede leer y probar por separado: `filter` elige, `sortBy` ordena, `take` recorta. Cambiar el criterio de desempate es cambiar una tupla, no reescribir un ciclo. Y como las colecciones son inmutables, ninguna de estas funciones modifica su entrada: cada una devuelve una colección nueva.
 
 ## 5. Expresión `for ... yield` y su traducción
 
-El enunciado pide explicar en qué operaciones se traduce cada `for` con `yield` que se haya usado. En el código hay dos: uno en `parejas` y otro en `indiceInvertido`.
+El enunciado permite usar `for` con `yield`, y aquí se aprovechó para escribir los dos recorridos anidados que aparecen en el código: uno en `parejas` y otro en `indiceInvertido`. Vale la pena dejar explícito en qué se traducen, porque la explicación del anidamiento queda escondida detrás de la azúcar sintáctica.
 
 ### `parejas`
 
@@ -305,10 +423,4 @@ En `normalizar` y `fragmentos` la llamada recursiva es lo último que se ejecuta
 
 En `similitudesPar` no puede ser de cola, porque cada llamada espera los resultados de sus dos mitades para concatenarlos. La mitigación no es la cola, sino la partición en mitades: la profundidad es logarítmica y el caso base `corte` corta la recursión antes de llegar a parejas sueltas.
 
-## 7. Estado del proyecto con este informe
-
-Al cerrar el proyecto, las 18 funciones del enunciado están implementadas y las 107 pruebas están en verde: 72 en `SimilitudTest` y 35 en `SimilitudParTest`. Cada función tiene sus 5 casos propios, además de las pruebas de contrato.
-
-Las únicas funciones con recursión escrita por nosotros son `normalizar` y `fragmentos` (de cola) y `similitudesPar` (dividir y vencer). Las demás paralelas, `huellasPar` e `indiceInvertidoPar`, delegan el paralelismo en `parallel` del paquete `common` y se explican como cadenas de tareas en las secciones 3.1, 3.2 y 4.
-
-Conviene revisar este informe si más adelante se cambia la forma de alguna función, sobre todo si se reescribe `similitudesPar` de manera iterativa o si se resuelven las etapas de `detectarConIndicePar` con otra estrategia de paralelismo.
+Conviene ser preciso con lo que la recursión de cola garantiza: ahorra **espacio** en la pila, no tiempo. En `normalizar` y `fragmentos` el recorrido no desborda la pila, pero cada llamada construye valores inmutables nuevos, así que el costo total sigue creciendo de forma cuadrática.
